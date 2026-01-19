@@ -1,5 +1,6 @@
 """URL queue management with depth tracking and deduplication."""
 
+import asyncio
 from collections import deque
 from typing import Set, Dict, Tuple, Optional, List
 from urllib.parse import urlparse, urljoin, urlunparse
@@ -353,3 +354,181 @@ class URLManager:
                     added_count += 1
 
         return added_count
+
+    # =====================================================
+    # Async-safe methods for concurrent crawling
+    # =====================================================
+
+    def get_next_urls(self, count: int) -> List[Tuple[str, int]]:
+        """
+        Get multiple URLs to crawl (batch operation for concurrent crawling).
+
+        Args:
+            count: Maximum number of URLs to return
+
+        Returns:
+            List of (url, depth) tuples
+        """
+        urls = []
+        
+        while len(urls) < count and self.to_visit:
+            url, depth = self.to_visit.popleft()
+            normalized = self.normalize_url(url)
+
+            if not normalized:
+                continue
+
+            if normalized not in self.visited:
+                self.visited.add(normalized)
+                urls.append((normalized, depth))
+
+        return urls
+
+    def add_urls_batch(
+        self,
+        url_link_pairs: List[Tuple[str, List[str], int]]
+    ) -> int:
+        """
+        Add multiple URLs from multiple pages in batch.
+
+        Args:
+            url_link_pairs: List of (source_url, links, current_depth) tuples
+
+        Returns:
+            Number of URLs added
+        """
+        added_count = 0
+        
+        for current_url, links, current_depth in url_link_pairs:
+            new_depth = current_depth + 1
+            
+            for url in links:
+                normalized = self.normalize_url(url, base_url=current_url)
+                if not normalized:
+                    continue
+                
+                if self.should_crawl(normalized, new_depth):
+                    if normalized not in self.visited and normalized not in self.url_depth:
+                        self.to_visit.append((normalized, new_depth))
+                        self.url_depth[normalized] = new_depth
+                        added_count += 1
+        
+        return added_count
+
+    def get_pending_urls(self) -> List[Tuple[str, int]]:
+        """
+        Get all pending URLs (for checkpoint saving).
+
+        Returns:
+            List of (url, depth) tuples
+        """
+        return list(self.to_visit)
+
+    def restore_state(
+        self,
+        visited: List[str],
+        pending: List[Tuple[str, int]]
+    ):
+        """
+        Restore URL manager state from checkpoint.
+
+        Args:
+            visited: List of visited URLs
+            pending: List of (url, depth) tuples to visit
+        """
+        self.visited = set(visited)
+        self.to_visit = deque(pending)
+        self.url_depth = {url: depth for url, depth in pending}
+        self.url_depth.update({url: 0 for url in visited})
+
+
+class AsyncURLManager:
+    """Thread-safe URL manager wrapper for async operations."""
+
+    def __init__(self, url_manager: URLManager):
+        """
+        Initialize async URL manager.
+
+        Args:
+            url_manager: Underlying URLManager instance
+        """
+        self._manager = url_manager
+        self._lock = asyncio.Lock()
+
+    @property
+    def start_url(self) -> str:
+        """Get start URL."""
+        return self._manager.start_url
+
+    @property
+    def max_depth(self) -> int:
+        """Get max depth."""
+        return self._manager.max_depth
+
+    @property
+    def visited(self) -> Set[str]:
+        """Get visited URLs set."""
+        return self._manager.visited
+
+    async def has_urls(self) -> bool:
+        """Check if there are URLs left to crawl."""
+        async with self._lock:
+            return self._manager.has_urls()
+
+    async def get_next_url(self) -> Optional[Tuple[str, int]]:
+        """Get next URL to crawl (thread-safe)."""
+        async with self._lock:
+            return self._manager.get_next_url()
+
+    async def get_next_urls(self, count: int) -> List[Tuple[str, int]]:
+        """Get multiple URLs to crawl (thread-safe batch operation)."""
+        async with self._lock:
+            return self._manager.get_next_urls(count)
+
+    async def add_urls(self, urls: List[str], current_url: str, current_depth: int):
+        """Add URLs from a page (thread-safe)."""
+        async with self._lock:
+            self._manager.add_urls(urls, current_url, current_depth)
+
+    async def add_urls_batch(
+        self,
+        url_link_pairs: List[Tuple[str, List[str], int]]
+    ) -> int:
+        """Add multiple URLs from multiple pages (thread-safe batch operation)."""
+        async with self._lock:
+            return self._manager.add_urls_batch(url_link_pairs)
+
+    async def get_stats(self) -> Dict[str, any]:
+        """Get crawling statistics (thread-safe)."""
+        async with self._lock:
+            return self._manager.get_stats()
+
+    async def get_pending_urls(self) -> List[Tuple[str, int]]:
+        """Get all pending URLs (thread-safe)."""
+        async with self._lock:
+            return self._manager.get_pending_urls()
+
+    async def restore_state(
+        self,
+        visited: List[str],
+        pending: List[Tuple[str, int]]
+    ):
+        """Restore state from checkpoint (thread-safe)."""
+        async with self._lock:
+            self._manager.restore_state(visited, pending)
+
+    def get_disallowed_paths(self) -> List[str]:
+        """Get disallowed paths (sync - read-only)."""
+        return self._manager.get_disallowed_paths()
+
+    def get_sitemaps(self) -> List[str]:
+        """Get sitemaps (sync - read-only)."""
+        return self._manager.get_sitemaps()
+
+    def get_robots_crawl_delay(self) -> Optional[float]:
+        """Get robots.txt crawl delay (sync - read-only)."""
+        return self._manager.get_robots_crawl_delay()
+
+    def add_sitemap_urls(self, max_urls: int = None) -> int:
+        """Add URLs from sitemap (sync - initialization only)."""
+        return self._manager.add_sitemap_urls(max_urls)

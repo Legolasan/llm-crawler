@@ -1,6 +1,6 @@
 [project]
 name = "llm-crawler"
-version = "1.0.1"
+version = "1.1.0"
 description = "A web crawler CLI tool for preparing content for LLM ingestion and vector databases"
 readme = "README.md"
 license = "MIT"
@@ -43,6 +43,8 @@ dependencies = [
     "tqdm>=4.66.0",
     "validators>=0.22.0",
     "requests>=2.31.0",
+    "httpx>=0.27.0",
+    "aiofiles>=23.0.0",
 ]
 
 [project.optional-dependencies]
