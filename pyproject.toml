@@ -1,6 +1,6 @@
 [project]
 name = "llm-crawler"
-version = "1.0.0"
+version = "1.0.1"
 description = "A web crawler CLI tool for preparing content for LLM ingestion and vector databases"
 readme = "README.md"
 license = "MIT"
@@ -58,9 +58,9 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/arunsunderraj/llm-crawler"
-Repository = "https://github.com/arunsunderraj/llm-crawler"
-Issues = "https://github.com/arunsunderraj/llm-crawler/issues"
+Homepage = "https://github.com/Legolasan/llm-crawler"
+Repository = "https://github.com/Legolasan/llm-crawler"
+Issues = "https://github.com/Legolasan/llm-crawler/issues"
 
 [project.scripts]
 crawler = "crawler.cli:main"
