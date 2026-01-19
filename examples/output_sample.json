@@ -1,0 +1,47 @@
+{
+  "crawl_metadata": {
+    "start_url": "https://example.com",
+    "crawl_started_at": "2026-01-16T19:45:00Z",
+    "crawl_completed_at": "2026-01-16T19:47:30Z",
+    "max_depth": 2,
+    "total_pages_crawled": 15,
+    "total_chunks": 127,
+    "crawler_version": "1.0.0"
+  },
+  "chunks": [
+    {
+      "chunk_id": "550e8400-e29b-41d4-a716-446655440000",
+      "content": "This is the extracted text content from the page. It has been cleaned of navigation, ads, and other boilerplate. The content is split intelligently at sentence boundaries to maintain coherence. Each chunk contains approximately 1000 tokens, making it ideal for LLM embedding models.",
+      "char_count": 3847,
+      "estimated_tokens": 962,
+      "position": 0,
+      "heading_context": "Introduction > Getting Started",
+      "page_metadata": {
+        "url": "https://example.com/docs/intro",
+        "canonical_url": "https://example.com/docs/intro",
+        "title": "Getting Started - Documentation",
+        "description": "Learn how to get started with our platform",
+        "crawled_at": "2026-01-16T19:45:23Z",
+        "depth": 1,
+        "status_code": 200
+      }
+    },
+    {
+      "chunk_id": "550e8400-e29b-41d4-a716-446655440001",
+      "content": "The next section covers advanced features and configuration options. You can customize the crawler behavior through various command-line options including depth control, rate limiting, and content filtering. This ensures you can crawl sites efficiently while respecting server resources.",
+      "char_count": 3912,
+      "estimated_tokens": 978,
+      "position": 1,
+      "heading_context": "Introduction > Advanced Features",
+      "page_metadata": {
+        "url": "https://example.com/docs/intro",
+        "canonical_url": "https://example.com/docs/intro",
+        "title": "Getting Started - Documentation",
+        "description": "Learn how to get started with our platform",
+        "crawled_at": "2026-01-16T19:45:23Z",
+        "depth": 1,
+        "status_code": 200
+      }
+    }
+  ]
+}
